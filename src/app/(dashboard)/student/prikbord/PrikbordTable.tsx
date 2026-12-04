@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatPeriode, formatUren } from '@/lib/utils'
 import GevraagdBewijs from '@/components/activiteiten/GevraagdBewijs'
+import { BEENTJE_LABELS, NIVEAU_LABELS } from '@/lib/beentjes'
 
 type Activiteit = {
   id: string
@@ -20,6 +21,9 @@ type Activiteit = {
   typeAanvraag: string
   maxPlaatsen: number | null
   bewijsInstructie?: string | null
+  // X-factor: welk beentje en welk niveau (1-4) deze activiteit oplevert
+  beentje: string | null
+  niveau: number | null
   opleiding: {
     naam: string
   } | null
@@ -262,6 +266,25 @@ export default function PrikbordTable({
                   {activiteit.titel}
                 </h3>
 
+                {/* X-factor: beentje en niveau */}
+                {(activiteit.beentje || activiteit.niveau) && (
+                  <div className="flex gap-2 flex-wrap mb-3">
+                    {activiteit.beentje && (
+                      <span className="px-2 py-1 bg-yellow-100 text-yellow-900 rounded text-xs font-medium">
+                        X-beentje: {BEENTJE_LABELS[activiteit.beentje] ?? activiteit.beentje}
+                      </span>
+                    )}
+                    {activiteit.niveau && (
+                      <span
+                        className="px-2 py-1 bg-gray-100 text-gray-800 rounded text-xs font-medium"
+                        title={NIVEAU_LABELS[activiteit.niveau]}
+                      >
+                        Niveau {activiteit.niveau}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="space-y-1 text-sm text-gray-600 mb-4">
                   <div className="flex items-center gap-2">
                     <span>📅</span>
@@ -415,6 +438,22 @@ export default function PrikbordTable({
                 <div>
                   <div className="text-sm text-gray-500">Organisator</div>
                   <div className="font-medium">{selectedActiviteit.aangemaaktDoor.naam}</div>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-500">X-beentje</div>
+                  <div className="font-medium">
+                    {selectedActiviteit.beentje
+                      ? BEENTJE_LABELS[selectedActiviteit.beentje] ?? selectedActiviteit.beentje
+                      : '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-500">Niveau</div>
+                  <div className="font-medium">
+                    {selectedActiviteit.niveau
+                      ? NIVEAU_LABELS[selectedActiviteit.niveau] ?? `Niveau ${selectedActiviteit.niveau}`
+                      : '—'}
+                  </div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-500">Type</div>

@@ -61,6 +61,8 @@ export default function AanvragenTable({
   const [selectedAanvraag, setSelectedAanvraag] = useState<Aanvraag | null>(null)
   const [opmerkingen, setOpmerkingen] = useState('')
   const [verstuurMail, setVerstuurMail] = useState(false)
+  // Docent beslist of de aanvraag op het prikbord komt (medestudenten kunnen inschrijven)
+  const [opPrikbord, setOpPrikbord] = useState(false)
   // Beentje en niveau zoals de student ze koos; de beoordelaar kan ze bijsturen
   const [beentjeKeuze, setBeentjeKeuze] = useState('')
   const [niveauKeuze, setNiveauKeuze] = useState('')
@@ -99,6 +101,7 @@ export default function AanvragenTable({
 
     try {
       const newStatus = action === 'goedkeuren' ? 'goedgekeurd' : 'afgekeurd'
+      const viaVenster = selectedAanvraag?.id === id
 
       // Enkel meesturen wat de beoordelaar effectief wijzigde
       const aanpassingen: { beentje?: string; niveau?: number } = {}
@@ -108,7 +111,15 @@ export default function AanvragenTable({
       const response = await fetch(`/api/docent/aanvragen/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus, opmerkingen, verstuurMail, ...aanpassingen }),
+        body: JSON.stringify({
+          status: newStatus,
+          opmerkingen,
+          // Prikbordkeuze enkel meesturen vanuit het venster; de snelknop in de tabel
+          // laat de server de bestaande keuze op de aanvraag behouden.
+          ...(viaVenster ? { opPrikbord } : {}),
+          verstuurMail: viaVenster && opPrikbord && verstuurMail,
+          ...aanpassingen,
+        }),
       })
 
       if (!response.ok) {
@@ -135,6 +146,8 @@ export default function AanvragenTable({
     setSelectedAanvraag(aanvraag)
     setOpmerkingen('')
     setVerstuurMail(false)
+    // Oudere aanvragen waar de student zelf "openstellen" aanvinkte, behouden die keuze als startwaarde
+    setOpPrikbord(aanvraag.openVoorMedestudenten)
     setBeentjeKeuze(aanvraag.beentje ?? '')
     setNiveauKeuze(aanvraag.niveau?.toString() ?? '')
     setError(null)
@@ -480,8 +493,29 @@ export default function AanvragenTable({
                 />
               </div>
 
+              {/* Op het prikbord zetten: de docent beslist, niet de student */}
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={opPrikbord}
+                    onChange={(e) => {
+                      setOpPrikbord(e.target.checked)
+                      if (!e.target.checked) setVerstuurMail(false)
+                    }}
+                    className="mt-0.5 h-4 w-4 text-pxl-gold focus:ring-pxl-gold border-gray-300 rounded"
+                  />
+                  <span className="text-sm text-gray-700">
+                    <span className="font-medium">Op het prikbord zetten</span>
+                    <br />
+                    Bij goedkeuring verschijnt de activiteit op het prikbord en kunnen medestudenten van de
+                    opleiding inschrijven. Hun bewijsstukken komen bij Bewijsstukken beoordelen.
+                  </span>
+                </label>
+              </div>
+
               {/* Mail-verwittiging — enkel relevant als de aanvraag op het prikbord komt */}
-              {selectedAanvraag.openVoorMedestudenten && (
+              {opPrikbord && (
                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input

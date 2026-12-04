@@ -101,7 +101,7 @@ export async function POST(request: Request) {
             activiteitId,
             studentId: session.user.id,
             inschrijvingsstatus: 'ingeschreven',
-            effectieveDeelname: activiteit.status === 'goedgekeurd',
+            effectieveDeelname: activiteit.status === 'goedgekeurd' || activiteit.status === 'gepubliceerd',
           },
         })
       }

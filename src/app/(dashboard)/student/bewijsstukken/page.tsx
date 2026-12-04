@@ -19,7 +19,7 @@ export default async function StudentBewijsstukkenPage() {
   // Get all inschrijvingen where:
   // 1. Student is ingeschreven (niet uitgeschreven)
   // 2. Docent activiteiten die gepubliceerd of goedgekeurd zijn
-  // 3. Of eigen student activiteiten die goedgekeurd zijn
+  // 3. Of student activiteiten die goedgekeurd/gepubliceerd zijn (eigen of van medestudent)
   const inschrijvingen = await prisma.inschrijving.findMany({
     where: {
       studentId: userId,
@@ -30,8 +30,9 @@ export default async function StudentBewijsstukkenPage() {
         OR: [
           // Docent activiteiten waar student op ingeschreven is (gepubliceerd of goedgekeurd)
           { typeAanvraag: 'docent', status: { in: ['gepubliceerd', 'goedgekeurd', 'afgerond'] } },
-          // Eigen student activiteiten die goedgekeurd zijn
-          { typeAanvraag: 'student', status: 'goedgekeurd', aangemaaktDoorId: userId },
+          // Student activiteiten die goedgekeurd zijn, of door de docent op het prikbord
+          // gezet (gepubliceerd). Geldt voor de indiener én voor medestudenten die inschreven.
+          { typeAanvraag: 'student', status: { in: ['goedgekeurd', 'gepubliceerd', 'afgerond'] } },
         ],
       },
     },

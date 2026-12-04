@@ -56,6 +56,8 @@ const statusLabels: Record<string, string> = {
   concept: 'Concept',
   in_review: 'In behandeling',
   goedgekeurd: 'Goedgekeurd',
+  gepubliceerd: 'Goedgekeurd · op prikbord',
+  afgerond: 'Afgerond',
   afgekeurd: 'Afgekeurd',
 }
 
@@ -63,7 +65,15 @@ const statusColors: Record<string, string> = {
   concept: 'bg-gray-100 text-gray-800',
   in_review: 'bg-yellow-100 text-yellow-800',
   goedgekeurd: 'bg-green-100 text-green-800',
+  gepubliceerd: 'bg-green-100 text-green-800',
+  afgerond: 'bg-green-100 text-green-800',
   afgekeurd: 'bg-red-100 text-red-800',
+}
+
+// Een aanvraag die de docent op het prikbord zette (gepubliceerd) is ook goedgekeurd:
+// de student kan er bewijs voor opladen en indienen.
+function isGoedgekeurd(status: string) {
+  return status === 'goedgekeurd' || status === 'gepubliceerd' || status === 'afgerond'
 }
 
 const bewijsStatusLabels: Record<string, string> = {
@@ -96,7 +106,6 @@ const initialFormData = {
   beentje: '',
   niveau: '',
   duurzaamheidId: '',
-  openVoorMedestudenten: false,
 }
 
 type DuurzaamheidsThema = {
@@ -140,7 +149,10 @@ export default function AanvragenTable({
     let filtered = aanvragen
 
     if (statusFilter !== 'all') {
-      filtered = filtered.filter((a) => a.status === statusFilter)
+      // Een op het prikbord gepubliceerde aanvraag is ook goedgekeurd
+      filtered = filtered.filter((a) =>
+        statusFilter === 'goedgekeurd' ? isGoedgekeurd(a.status) : a.status === statusFilter
+      )
     }
 
     if (searchQuery) {
@@ -157,7 +169,7 @@ export default function AanvragenTable({
 
   const stats = useMemo(() => {
     const inReview = aanvragen.filter((a) => a.status === 'in_review').length
-    const goedgekeurd = aanvragen.filter((a) => a.status === 'goedgekeurd').length
+    const goedgekeurd = aanvragen.filter((a) => isGoedgekeurd(a.status)).length
     const afgekeurd = aanvragen.filter((a) => a.status === 'afgekeurd').length
 
     return { totaal: aanvragen.length, inReview, goedgekeurd, afgekeurd }
@@ -279,20 +291,6 @@ export default function AanvragenTable({
       setError(err instanceof Error ? err.message : 'Er is iets misgegaan')
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  const handleToggleOpenVoorMedestudenten = async (id: string, huidig: boolean) => {
-    try {
-      const response = await fetch('/api/student/aanvragen', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, openVoorMedestudenten: !huidig }),
-      })
-      if (!response.ok) throw new Error('Aanpassen mislukt')
-      router.refresh()
-    } catch (err) {
-      console.error(err)
     }
   }
 
@@ -453,18 +451,6 @@ export default function AanvragenTable({
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex items-center justify-end gap-2">
-                        {(aanvraag.status === 'concept' || aanvraag.status === 'in_review') && (
-                          <button
-                            onClick={() => handleToggleOpenVoorMedestudenten(aanvraag.id, aanvraag.openVoorMedestudenten)}
-                            className={`text-xs px-2 py-1 rounded transition-colors ${
-                              aanvraag.openVoorMedestudenten
-                                ? 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                          >
-                            {aanvraag.openVoorMedestudenten ? '👩‍🎓 Open voor medestudenten' : '🔒 Alleen voor mij'}
-                          </button>
-                        )}
                         <button
                           onClick={() => setSelectedAanvraag(aanvraag)}
                           className="inline-flex items-center px-3 py-1.5 border border-pxl-gold text-pxl-gold rounded hover:bg-yellow-50 font-medium transition-colors"
@@ -700,7 +686,7 @@ export default function AanvragenTable({
               )}
 
               {/* Bewijsstukken Section */}
-              {selectedAanvraag.status === 'goedgekeurd' && (
+              {isGoedgekeurd(selectedAanvraag.status) && (
                 <div className="border-t pt-6">
                   <div className="flex items-center justify-between mb-4">
                     <h4 className="font-heading font-bold text-lg text-pxl-black">
@@ -808,7 +794,7 @@ export default function AanvragenTable({
               )}
 
               {/* Info voor niet-goedgekeurde aanvragen */}
-              {selectedAanvraag.status !== 'goedgekeurd' && selectedAanvraag.status !== 'afgekeurd' && (
+              {!isGoedgekeurd(selectedAanvraag.status) && selectedAanvraag.status !== 'afgekeurd' && (
                 <div className="border-t pt-6">
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
                     <div className="flex items-center gap-2">
@@ -1160,27 +1146,10 @@ export default function AanvragenTable({
                 </div>
               </div>
 
-              {/* Openstellen voor medestudenten */}
-              <div className="border-t pt-4 mt-2">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.openVoorMedestudenten as boolean}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, openVoorMedestudenten: e.target.checked }))
-                    }
-                    className="mt-1 h-4 w-4 rounded border-gray-300 text-pxl-gold focus:ring-pxl-gold"
-                  />
-                  <div>
-                    <span className="text-sm font-medium text-gray-900">
-                      Openstellen voor medestudenten van mijn opleiding
-                    </span>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Andere studenten van jouw opleiding kunnen zich dan inschrijven zodra je aanvraag goedgekeurd is.
-                    </p>
-                  </div>
-                </label>
-              </div>
+              <p className="text-xs text-gray-500 mt-4">
+                Je docent beslist bij de goedkeuring of je activiteit op het prikbord komt, zodat medestudenten
+                kunnen inschrijven.
+              </p>
 
               <p className="text-xs text-gray-500 bg-gray-50 rounded p-3 mt-4">
                 Bewijsstukken (attest, foto, …) laad je op nadat je aanvraag goedgekeurd is, via de detailweergave
