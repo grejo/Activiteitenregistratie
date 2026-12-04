@@ -1,5 +1,6 @@
 import { headers } from 'next/headers'
 import prisma from '@/lib/prisma'
+import { BEENTJE_LABELS } from '@/lib/beentjes'
 
 // Korte datumnotatie zoals gebruikt in deze embed-widget (bv. "12 sep. 2026").
 function formatKort(datum: Date): string {
@@ -119,6 +120,13 @@ export default async function EmbedPrikbordPage({
                           </span>
                         )}
                       </div>
+                      {(a.beentje || a.niveau) && (
+                        <div className="text-xs text-gray-700 mt-1">
+                          {a.beentje && <>X-beentje: {BEENTJE_LABELS[a.beentje] ?? a.beentje}</>}
+                          {a.beentje && a.niveau && ' · '}
+                          {a.niveau && <>Niveau {a.niveau}</>}
+                        </div>
+                      )}
                       {a.omschrijving && (
                         <div className="text-xs text-gray-600 mt-1">{a.omschrijving}</div>
                       )}

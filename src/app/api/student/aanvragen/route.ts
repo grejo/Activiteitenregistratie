@@ -28,7 +28,6 @@ export async function POST(request: Request) {
       niveau,
       beentje,
       duurzaamheidId,
-      openVoorMedestudenten,  // NIEUW
     } = body
 
     // Validation
@@ -69,7 +68,8 @@ export async function POST(request: Request) {
     // Determine initial status based on opleiding settings
     let initialStatus = 'in_review'
     if (student?.opleiding?.autoGoedkeuringStudentActiviteiten) {
-      initialStatus = openVoorMedestudenten ? 'gepubliceerd' : 'goedgekeurd'
+      // Op het prikbord zetten beslist de docent; auto-goedkeuring publiceert dus niet
+      initialStatus = 'goedgekeurd'
     }
 
     // Het gekozen duurzaamheidsthema moet bij de eigen opleiding horen
@@ -117,7 +117,8 @@ export async function POST(request: Request) {
         status: initialStatus,
         aangemaaktDoorId: session.user.id,
         opleidingId: student?.opleidingId || null,
-        openVoorMedestudenten: openVoorMedestudenten === true,
+        // De docent beslist bij goedkeuring of de activiteit op het prikbord komt
+        openVoorMedestudenten: false,
         // Eigen opleiding koppelen voor prikbord-zichtbaarheid
         ...(student?.opleidingId && {
           opleidingen: { create: [{ opleidingId: student.opleidingId }] },
@@ -170,24 +171,15 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json()
-    const { id, openVoorMedestudenten, niveau } = body
+    const { id, niveau } = body
 
     if (!id) {
       return NextResponse.json({ error: 'id is verplicht' }, { status: 400 })
     }
 
-    if (openVoorMedestudenten === undefined && niveau === undefined) {
-      return NextResponse.json(
-        { error: 'Geef minstens openVoorMedestudenten of niveau mee' },
-        { status: 400 }
-      )
-    }
-
-    if (openVoorMedestudenten !== undefined && typeof openVoorMedestudenten !== 'boolean') {
-      return NextResponse.json(
-        { error: 'openVoorMedestudenten moet een boolean zijn' },
-        { status: 400 }
-      )
+    // Openstellen voor medestudenten kan een student niet meer zelf: dat beslist de docent.
+    if (niveau === undefined) {
+      return NextResponse.json({ error: 'Geef een niveau mee' }, { status: 400 })
     }
 
     let niveauInt: number | undefined
@@ -223,8 +215,7 @@ export async function PATCH(request: Request) {
       )
     }
 
-    const data: { openVoorMedestudenten?: boolean; niveau?: number } = {}
-    if (openVoorMedestudenten !== undefined) data.openVoorMedestudenten = openVoorMedestudenten
+    const data: { niveau?: number } = {}
     if (niveauInt !== undefined) data.niveau = niveauInt
 
     // Niveauwijziging vóór goedkeuring loggen, consistent met de admin-/docent-flow.
@@ -248,7 +239,6 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({
       success: true,
-      openVoorMedestudenten: updated.openVoorMedestudenten,
       niveau: updated.niveau,
     })
   } catch (error) {

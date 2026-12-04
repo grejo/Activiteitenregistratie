@@ -26,6 +26,7 @@ type Aanvraag = {
   status: string
   beentje: string | null
   niveau: number | null
+  openVoorMedestudenten?: boolean
   aangemaaktDoor: {
     id: string
     naam: string
@@ -65,6 +66,8 @@ export default function AanvraagDetails({ aanvraag }: { aanvraag: Aanvraag }) {
   const [opmerkingen, setOpmerkingen] = useState('')
   const [beentjeOverride, setBeentjeOverride] = useState(aanvraag.beentje ?? '')
   const [niveauOverride, setNiveauOverride] = useState(aanvraag.niveau?.toString() ?? '')
+  // Docent beslist of de aanvraag op het prikbord komt (medestudenten kunnen inschrijven)
+  const [opPrikbord, setOpPrikbord] = useState(aanvraag.openVoorMedestudenten ?? false)
 
   const handleAction = async (action: 'goedkeuren' | 'afkeuren') => {
     setProcessing(true)
@@ -79,6 +82,7 @@ export default function AanvraagDetails({ aanvraag }: { aanvraag: Aanvraag }) {
         body: JSON.stringify({
           status: newStatus,
           opmerkingen,
+          opPrikbord,
           beentje: beentjeOverride || undefined,
           niveau: niveauOverride ? parseInt(niveauOverride) : undefined,
         }),
@@ -328,6 +332,22 @@ export default function AanvraagDetails({ aanvraag }: { aanvraag: Aanvraag }) {
                 className="input-field w-full"
                 placeholder="Eventuele feedback voor de student..."
               />
+            </div>
+
+            <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={opPrikbord}
+                  onChange={(e) => setOpPrikbord(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 text-pxl-gold focus:ring-pxl-gold border-gray-300 rounded"
+                />
+                <span className="text-sm text-gray-700">
+                  <span className="font-medium">Op het prikbord zetten</span>
+                  <br />
+                  Bij goedkeuring kunnen medestudenten van de opleiding inschrijven.
+                </span>
+              </label>
             </div>
 
             <div className="flex flex-col gap-2">

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
+import { auth, getBeheerdeOpleidingIds, opleidingScopeFilter } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 
 export async function PATCH(
@@ -15,12 +15,17 @@ export async function PATCH(
 
     const { id } = await params
 
-    // Check if inschrijving belongs to an activiteit of this docent
+    // Toegang: de docent maakte de activiteit zelf aan, of het is een studentactiviteit
+    // (bv. door de docent op het prikbord gezet) binnen de opleiding(en) van de docent.
+    const opleidingIds = await getBeheerdeOpleidingIds(session.user.id)
     const inschrijving = await prisma.inschrijving.findFirst({
       where: {
         id,
         activiteit: {
-          aangemaaktDoorId: session.user.id,
+          OR: [
+            { aangemaaktDoorId: session.user.id },
+            { typeAanvraag: 'student', opleidingId: opleidingScopeFilter(opleidingIds) },
+          ],
         },
       },
     })

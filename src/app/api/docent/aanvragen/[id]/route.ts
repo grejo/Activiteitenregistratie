@@ -49,9 +49,17 @@ export async function PATCH(
       )
     }
 
-    // Bepaal finale status: open aanvragen worden gepubliceerd
+    // De docent beslist of de aanvraag op het prikbord komt (medestudenten kunnen dan inschrijven).
+    // Zonder expliciete keuze geldt wat al op de aanvraag stond (oudere aanvragen).
+    if (body.opPrikbord !== undefined && typeof body.opPrikbord !== 'boolean') {
+      return NextResponse.json({ error: 'opPrikbord moet een boolean zijn' }, { status: 400 })
+    }
+    const opPrikbord: boolean =
+      body.opPrikbord !== undefined ? body.opPrikbord : aanvraag.openVoorMedestudenten
+
+    // Bepaal finale status: aanvragen die op het prikbord komen worden gepubliceerd
     const finaleStatus =
-      status === 'goedgekeurd' && aanvraag.openVoorMedestudenten
+      status === 'goedgekeurd' && opPrikbord
         ? 'gepubliceerd'
         : status
 
@@ -59,6 +67,8 @@ export async function PATCH(
     const updateData: Record<string, unknown> = {
       status: finaleStatus,
       opmerkingen: opmerkingen || null,
+      // Het prikbord toont studentactiviteiten enkel als deze vlag aan staat
+      ...(status === 'goedgekeurd' ? { openVoorMedestudenten: opPrikbord } : {}),
       // Mailgoedkeuring enkel zinvol bij publicatie op het prikbord
       verwittigPerMail: finaleStatus === 'gepubliceerd' ? verstuurMail : false,
       // Historiek: wie heeft beoordeeld en wanneer
